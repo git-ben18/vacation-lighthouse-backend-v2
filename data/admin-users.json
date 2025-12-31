@@ -1,0 +1,10 @@
+[
+  {
+    "id": "user-1",
+    "username": "admin",
+    "name": "Admin User",
+    "role": "admin",
+    "email": "admin@example.com",
+    "passwordHash": "$2a$12$YH5wTn65F/atnhcyExj91eJhnG0E76uA6KXEso5z7DBAO3Itb1rNO"
+  }
+]

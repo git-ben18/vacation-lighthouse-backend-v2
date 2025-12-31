@@ -1,10 +1,32 @@
 import path from "path";
 
+// Parse CORS origins - can be comma-separated string or "*" for all origins
+function parseCorsOrigin(originEnv) {
+  if (!originEnv || originEnv.trim() === "") {
+    return "http://localhost:3000";
+  }
+  
+  const origins = originEnv.split(",").map(o => o.trim()).filter(o => o);
+  
+  // If "*" is specified, return true to allow all origins
+  if (origins.includes("*")) {
+    return true;
+  }
+  
+  // If only one origin, return it as string (for backward compatibility)
+  if (origins.length === 1) {
+    return origins[0];
+  }
+  
+  // Return array for multiple origins
+  return origins;
+}
+
 export const config = {
   env: process.env.NODE_ENV || "development",
   port: Number(process.env.PORT || 30051),
 
-  corsOrigin: process.env.CORS_ORIGIN || "http://localhost:3000",
+  corsOrigin: parseCorsOrigin(process.env.CORS_ORIGIN),
 
   jwt: {
     secret: process.env.JWT_SECRET || "",

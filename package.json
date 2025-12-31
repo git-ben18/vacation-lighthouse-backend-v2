@@ -6,7 +6,9 @@
   "main": "src/server.js",
   "scripts": {
     "dev": "node --watch src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "create-admin": "node scripts/createAdmin.js",
+    "rebuild-manifest": "node scripts/rebuildManifest.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

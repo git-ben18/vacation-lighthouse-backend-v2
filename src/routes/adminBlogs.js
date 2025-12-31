@@ -64,32 +64,43 @@ export function adminBlogsRouter(tokenBlacklist) {
     return res.status(200).json({ success: true, status: 200, message: "Blog post deleted successfully" });
   });
 
+  // List all posts - MUST come before /:id route to avoid route matching issues
+  router.get("/", async (req, res) => {
+    try {
+      const includeDrafts = req.query.includeDrafts !== "false"; // default true
+      const page = req.query.page ? Number(req.query.page) : 1;
+      const limit = req.query.limit ? Number(req.query.limit) : 20;
+      const search = req.query.search ? String(req.query.search) : undefined;
+
+      if (Number.isNaN(page) || page < 1) return fail(res, 400, "Validation failed", "VALIDATION_ERROR", { page: "Page must be a positive integer" });
+      if (Number.isNaN(limit) || limit < 1 || limit > 100) return fail(res, 400, "Validation failed", "VALIDATION_ERROR", { limit: "Limit must be between 1 and 100" });
+
+      const result = await listPosts({ includeDrafts, search, page, limit });
+      
+      // Log for debugging
+      console.log(`[GET /admin/blogs] Found ${result.total} posts (returning ${result.items.length} on page ${page})`);
+      
+      return res.status(200).json({
+        success: true,
+        status: 200,
+        data: result.items,
+        total: result.total,
+        page: result.page,
+        limit: result.limit
+      });
+    } catch (error) {
+      console.error("[GET /admin/blogs] Error:", error);
+      return fail(res, 500, "Internal server error", "INTERNAL_ERROR");
+    }
+  });
+
+  // Get single post by ID - MUST come after / route
   router.get("/:id", async (req, res) => {
     const id = req.params.id;
     const post = await getPost(id);
 
     if (!post) return fail(res, 404, "Blog post not found", "NOT_FOUND");
     return ok(res, post);
-  });
-
-  router.get("/", async (req, res) => {
-    const includeDrafts = req.query.includeDrafts !== "false"; // default true
-    const page = req.query.page ? Number(req.query.page) : 1;
-    const limit = req.query.limit ? Number(req.query.limit) : 20;
-    const search = req.query.search ? String(req.query.search) : undefined;
-
-    if (Number.isNaN(page) || page < 1) return fail(res, 400, "Validation failed", "VALIDATION_ERROR", { page: "Page must be a positive integer" });
-    if (Number.isNaN(limit) || limit < 1 || limit > 100) return fail(res, 400, "Validation failed", "VALIDATION_ERROR", { limit: "Limit must be between 1 and 100" });
-
-    const result = await listPosts({ includeDrafts, search, page, limit });
-    return res.status(200).json({
-      success: true,
-      status: 200,
-      data: result.items,
-      total: result.total,
-      page: result.page,
-      limit: result.limit
-    });
   });
 
   return router;

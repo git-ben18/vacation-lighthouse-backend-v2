@@ -7,11 +7,15 @@ export function requireAuth(tokenBlacklist) {
   return async (req, res, next) => {
     const auth = req.headers.authorization || "";
     const m = auth.match(/^Bearer\s+(.+)$/i);
-    if (!m) return fail(res, 401, "Missing or invalid Authorization header", "UNAUTHORIZED");
+    if (!m) {
+      console.log(`[AUTH] Missing or invalid Authorization header for ${req.method} ${req.path}`);
+      return fail(res, 401, "Missing or invalid Authorization header", "UNAUTHORIZED");
+    }
 
     const token = m[1];
 
     if (tokenBlacklist?.has(token)) {
+      console.log(`[AUTH] Token blacklisted for ${req.method} ${req.path}`);
       return fail(res, 401, "Invalid or expired token", "INVALID_TOKEN");
     }
 
@@ -22,7 +26,10 @@ export function requireAuth(tokenBlacklist) {
       });
 
       const user = await findUserById(payload.userId);
-      if (!user) return fail(res, 401, "Token invalid (user not found)", "INVALID_TOKEN");
+      if (!user) {
+        console.log(`[AUTH] User not found for userId: ${payload.userId}`);
+        return fail(res, 401, "Token invalid (user not found)", "INVALID_TOKEN");
+      }
 
       req.user = {
         id: user.id,
@@ -33,8 +40,10 @@ export function requireAuth(tokenBlacklist) {
       };
       req.token = token;
       req.tokenPayload = payload;
+      console.log(`[AUTH] Authenticated user: ${user.username} (${user.role}) for ${req.method} ${req.path}`);
       next();
     } catch (e) {
+      console.log(`[AUTH] Token verification failed for ${req.method} ${req.path}:`, e.message);
       return fail(res, 401, "Invalid or expired token", "INVALID_TOKEN");
     }
   };

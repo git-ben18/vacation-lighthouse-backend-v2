@@ -113,6 +113,12 @@ export async function ensurePostDirs() {
 
 export async function listPosts({ includeDrafts = true, search, page = 1, limit = 100 } = {}) {
   const slugs = await readManifest();
+  
+  // Log for debugging
+  console.log(`[listPosts] Reading manifest from: ${config.paths.manifestPath}`);
+  console.log(`[listPosts] Content directory: ${config.paths.contentDir}`);
+  console.log(`[listPosts] Found ${slugs.length} slugs in manifest`);
+  console.log(`[listPosts] includeDrafts=${includeDrafts}, search=${search || 'none'}, page=${page}, limit=${limit}`);
 
   const start = (page - 1) * limit;
   const end = start + limit;
@@ -150,8 +156,9 @@ export async function listPosts({ includeDrafts = true, search, page = 1, limit 
         readingTime: fm.readingTime || null,
         seo: fm.seo || {}
       });
-    } catch {
-      // skip broken/missing file
+    } catch (error) {
+      // Log errors for debugging but skip broken/missing file
+      console.error(`[listPosts] Error reading post "${slug}":`, error.message);
     }
   }
 
